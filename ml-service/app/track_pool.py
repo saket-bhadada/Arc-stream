@@ -6,11 +6,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
-
 logger = logging.getLogger(__name__)
 
-LLM_TOP_N = max(1, int(os.getenv("LLM_TOP_N", "10000")))
+
+def _parse_top_n() -> int:
+    raw = os.getenv("LLM_TOP_N", "").strip()
+    if not raw:
+        return 10000
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        logger.warning("[Track Pool] Invalid LLM_TOP_N=%r; defaulting to 10000.", raw)
+        return 10000
+
+
+LLM_TOP_N = _parse_top_n()
 
 
 @dataclass(frozen=True)
@@ -36,8 +46,11 @@ _track_pool: TrackPool | None = None
 
 
 def _numeric(value: Any, default: float) -> float:
-    number = pd.to_numeric(value, errors="coerce")
-    return float(number) if pd.notna(number) else default
+    try:
+        number = float(value)
+        return number if number == number else default
+    except (TypeError, ValueError):
+        return default
 
 
 def _csv_path(path: str | Path | None) -> Path:
@@ -56,6 +69,8 @@ def load_track_pool(path: str | Path | None = None) -> TrackPool:
     csv_path = _csv_path(path)
     if not csv_path.is_file():
         raise FileNotFoundError(f"Prompt DJ pool CSV was not found: {csv_path}")
+
+    import pandas as pd
 
     frame = pd.read_csv(csv_path)
     aliases = {"id": "track_id", "name": "track_name"}

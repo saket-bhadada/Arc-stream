@@ -28,7 +28,12 @@ async def chat_completion_json(prompt: str) -> dict[str, Any]:
         raise ValueError("GROQ_API_KEY must be configured for the Groq provider.")
 
     timeout_value = os.getenv("LLM_TIMEOUT_S", "").strip()
-    timeout = float(timeout_value) if timeout_value else timeout_default
+    try:
+        timeout = float(timeout_value) if timeout_value else timeout_default
+        if timeout <= 0:
+            timeout = timeout_default
+    except ValueError:
+        timeout = timeout_default
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"

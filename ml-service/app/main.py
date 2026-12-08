@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import datetime, timezone
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from math import isfinite
 from pathlib import Path
 from typing import List, Optional, Sequence
 
+import httpx
 import numpy as np
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
@@ -33,6 +38,52 @@ logger = logging.getLogger(__name__)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 arc_db = ArcStreamDB(DATABASE_URL)
+_STARTED_AT = time.monotonic()
+
+
+def _resolve_ml_keep_alive_minutes() -> float:
+    raw = os.getenv("KEEP_ALIVE_INTERVAL_MINUTES", "").strip()
+    if raw:
+        try:
+            val = float(raw)
+            if isfinite(val) and val > 0:
+                return max(1.0, val)
+        except ValueError:
+            pass
+    raw_hours = os.getenv("KEEP_ALIVE_INTERVAL_HOURS", "").strip()
+    if raw_hours:
+        try:
+            val = float(raw_hours)
+            if isfinite(val) and val > 0:
+                return max(1.0, val * 60.0)
+        except ValueError:
+            pass
+    return 12.0
+
+
+def _resolve_self_health_url() -> Optional[str]:
+    if os.getenv("KEEP_ALIVE_ENABLED", "true").strip().lower() in ("0", "false", "no", "off"):
+        return None
+    raw = (os.getenv("ML_SELF_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+    if not raw:
+        return None
+    if not raw.startswith(("http://", "https://")):
+        raw = f"https://{raw}"
+    return f"{raw}/health"
+
+
+async def _keep_alive_loop(target_url: str, interval_seconds: float) -> None:
+    await asyncio.sleep(10.0)
+    while True:
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.get(target_url, headers={"X-Keep-Alive": "1"})
+                logger.info("[KeepAlive] Self-ping %s -> %s", target_url, resp.status_code)
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            logger.warning("[KeepAlive] Self-ping failed (%s): %s", type(error).__name__, error)
+        await asyncio.sleep(interval_seconds)
 
 
 @asynccontextmanager
@@ -45,15 +96,38 @@ async def lifespan(application: FastAPI):
     logger.info("[Startup] Database pool and Torch model will initialize on demand.")
     try:
         load_track_pool()
-    except (OSError, ValueError) as error:
+    except Exception as error:
         logger.warning(
             "[Track Pool] Prompt DJ is unavailable (%s).",
             type(error).__name__,
         )
+
+    keep_alive_task: Optional[asyncio.Task[None]] = None
+    self_health_url = _resolve_self_health_url()
+    if self_health_url:
+        interval_minutes = _resolve_ml_keep_alive_minutes()
+        logger.info(
+            "[KeepAlive] ML self-ping active every %.2f min -> %s",
+            interval_minutes,
+            self_health_url,
+        )
+        keep_alive_task = asyncio.create_task(
+            _keep_alive_loop(self_health_url, interval_minutes * 60.0)
+        )
+
     try:
         yield
     finally:
-        await arc_db.disconnect()
+        if keep_alive_task is not None:
+            keep_alive_task.cancel()
+            try:
+                await keep_alive_task
+            except asyncio.CancelledError:
+                pass
+        try:
+            await arc_db.disconnect()
+        except Exception as error:
+            logger.warning("[Shutdown] Database disconnect warning (%s).", type(error).__name__)
 
 
 app = FastAPI(title="Arc-Stream AI Engine", version="1.0.0", lifespan=lifespan)
@@ -256,9 +330,68 @@ async def _generate_prompt_tracks(
     return tracks
 
 
+def _build_liveness_payload() -> dict[str, object]:
+    return {
+        "status": "ok",
+        "alive": True,
+        "service": "arc-stream-ml",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "uptime_seconds": int(time.monotonic() - _STARTED_AT),
+        "model_loaded": is_model_loaded(),
+        "track_pool_loaded": get_track_pool() is not None,
+    }
+
+
 @app.get("/health")
-async def health_endpoint() -> dict[str, str]:
-    return {"status": "ok"}
+@app.get("/api/health")
+async def health_endpoint(response: Response) -> dict[str, object]:
+    response.headers["Cache-Control"] = "no-store"
+    return _build_liveness_payload()
+
+
+@app.head("/health")
+@app.head("/api/health")
+async def health_head_endpoint() -> Response:
+    return Response(status_code=200, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/health/deep")
+@app.get("/api/health/deep")
+async def deep_health_endpoint() -> JSONResponse:
+    started = time.perf_counter()
+    db_ok = await arc_db.ping()
+    latency_ms = round((time.perf_counter() - started) * 1000, 1)
+    payload = {
+        **_build_liveness_payload(),
+        "status": "ok" if db_ok else "degraded",
+        "database": {
+            "status": "connected" if db_ok else "unreachable",
+            "latency_ms": latency_ms,
+        },
+        "vector_dimension": LATENT_DIM,
+    }
+    return JSONResponse(
+        content=payload,
+        status_code=200 if db_ok else 503,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.api_route("/health/ping", methods=["GET", "POST"])
+@app.api_route("/api/health/ping", methods=["GET", "POST"])
+async def health_ping_endpoint(response: Response) -> dict[str, object]:
+    response.headers["Cache-Control"] = "no-store"
+    started = time.perf_counter()
+    db_ok = await arc_db.ping()
+    latency_ms = round((time.perf_counter() - started) * 1000, 1)
+    return {
+        **_build_liveness_payload(),
+        "status": "ok" if db_ok else "degraded",
+        "database": {
+            "status": "connected" if db_ok else "unreachable",
+            "latency_ms": latency_ms,
+        },
+    }
 
 
 @app.get("/")

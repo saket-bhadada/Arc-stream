@@ -3,12 +3,12 @@ import dotenv from 'dotenv';
 import { Router } from 'express';
 
 import db from '../db.js';
+import { ML_BASE } from '../keepalive.js';
 import spotifyApi from '../spotifyservice.js';
 
 dotenv.config();
 
 const router = Router();
-const ML_BASE = process.env.ML_SERVICE_URL || process.env.ML_BASE || 'http://localhost:8000';
 const SPOTIFY_BASE = 'https://api.spotify.com/v1';
 const REFRESH_COOKIE_NAME = 'arc_stream_token';
 const REFRESH_COOKIE_MAX_AGE = 90 * 24 * 60 * 60 * 1000;
