@@ -111,6 +111,7 @@ const LlmPromptGenerator = ({
   onPlayTrack,
   onPlayPlaylist,
   onTransferToPlanner,
+  inline = false,
 }) => {
   const accessToken = usePlayerStore((state) => state.accessToken);
   const updateAccessToken = usePlayerStore((state) => state.updateAccessToken);
@@ -398,9 +399,11 @@ const LlmPromptGenerator = ({
   const bpmRange = resultPlan?.recommended_bpm_range || [100, 128];
   const actualEnergies = (resultPlan?.tracks || []).map((t) => (typeof t.actual_energy === 'number' ? t.actual_energy : null));
 
-  return (
-    <div style={s.overlay} onClick={onClose}>
-      <div style={s.modal} onClick={(e) => e.stopPropagation()}>
+  const content = (
+      <div
+        style={inline ? { ...s.modal, maxWidth: 640, maxHeight: 'none', backgroundColor: '#121612', border: '1px solid #1f2b1f', margin: '0 auto' } : s.modal}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div style={s.header}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -747,6 +750,15 @@ const LlmPromptGenerator = ({
           </div>
         )}
       </div>
+  );
+
+  if (inline) {
+    return content;
+  }
+
+  return (
+    <div style={s.overlay} onClick={onClose}>
+      {content}
     </div>
   );
 };

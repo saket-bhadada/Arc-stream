@@ -1,66 +1,46 @@
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --bg-base: #0a0d0a;
+  --bg-card: #121612;
+  --bg-elevated: #171c17;
+  --border-subtle: #1f291f;
+  --emerald: #1db954;
+  --emerald-bright: #22e568;
+  --text: #9aa89a;
+  --text-h: #f3f7f3;
+  --bg: #0a0d0a;
+  --border: #1f291f;
+  --code-bg: #161c16;
+  --accent: #1db954;
+  --accent-bg: rgba(29, 185, 84, 0.14);
+  --accent-border: rgba(29, 185, 84, 0.45);
+  --shadow: rgba(0, 0, 0, 0.45) 0 14px 30px -8px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
+  font: 16px/145% var(--sans);
+  letter-spacing: 0.15px;
+  color-scheme: dark;
   color: var(--text);
-  background: var(--bg);
+  background: var(--bg-base);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
 }
 
 body {
   margin: 0;
+  background: #0a0d0a;
+  color: #f3f7f3;
+  overflow-x: hidden;
 }
 
 #root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
+  width: 100%;
   min-height: 100svh;
+  margin: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -69,58 +49,251 @@ body {
 h1,
 h2 {
   font-family: var(--heading);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-h);
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
 p {
   margin: 0;
 }
 
-code,
-.counter {
+code {
   font-family: var(--mono);
-  display: inline-flex;
+  font-size: 14px;
+  padding: 2px 6px;
   border-radius: 4px;
+  background: var(--code-bg);
   color: var(--text-h);
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
-}
+/* ── GPU-Composited Keyframes ────────────────────────────────────────────── */
 @keyframes prompt-dj-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
+@keyframes arc-beam-rotate {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes arc-shimmer-slide {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes arc-focus-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-4%, -3%, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.18);
+  }
+}
+
+@keyframes arc-focus-drift-b {
+  0%,
+  100% {
+    transform: translate3d(4%, 4%, 0) scale(1.1);
+  }
+  50% {
+    transform: translate3d(-5%, -4%, 0) scale(1.22);
+  }
+}
+
+@keyframes arc-status-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+/* ── Reusable Animation Utilities ────────────────────────────────────────── */
 .prompt-spinner {
   display: inline-block;
   width: 12px;
   height: 12px;
   border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #1DB954;
+  border-top-color: #1db954;
   border-radius: 50%;
   animation: prompt-dj-spin 0.8s linear infinite;
+}
+
+/* Glowing border beam wrapper for the Generate button during loading */
+.arc-beam-wrap {
+  position: relative;
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 1.5px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.arc-beam-wrap::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 240deg,
+    rgba(34, 229, 104, 0.35) 295deg,
+    #22e568 335deg,
+    #00f0ff 355deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+  transition: opacity 220ms ease;
+}
+
+.arc-beam-wrap.is-loading::before {
+  opacity: 1;
+  animation: arc-beam-rotate 1.4s linear infinite;
+}
+
+.arc-beam-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 999px;
+}
+
+/* Shimmer skeleton row for UP NEXT loading */
+.arc-skeleton-row {
+  position: relative;
+  overflow: hidden;
+  background: #151b15;
+  border: 1px solid #1e281e;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.arc-skeleton-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(29, 185, 84, 0.12) 45%,
+    rgba(34, 229, 104, 0.2) 50%,
+    rgba(29, 185, 84, 0.12) 55%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: arc-shimmer-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Focus Mode drifting blurred gradient layers */
+.arc-focus-drift-a {
+  animation: arc-focus-drift-a 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.arc-focus-drift-b {
+  animation: arc-focus-drift-b 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.arc-status-ring {
+  animation: arc-status-pulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/* Target Energy Slider custom thumb with dynamic CSS vars */
+.arc-energy-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.arc-energy-range:focus-visible {
+  outline: 2px solid var(--energy-color, #1db954);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.arc-energy-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--energy-color, #1db954);
+  border: 2px solid #0a0d0a;
+  box-shadow: 0 0 var(--energy-glow-radius, 14px) var(--energy-glow, rgba(29, 185, 84, 0.55));
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arc-energy-range:hover::-webkit-slider-thumb,
+.arc-energy-range:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+.arc-energy-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--energy-color, #1db954);
+  border: 2px solid #0a0d0a;
+  box-shadow: 0 0 var(--energy-glow-radius, 14px) var(--energy-glow, rgba(29, 185, 84, 0.55));
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Bento card subtle hover lift */
+.arc-bento-card {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 220ms ease;
+}
+
+.arc-bento-card:hover {
+  border-color: rgba(29, 185, 84, 0.32);
+}
+
+/* ── Accessibility: Respect prefers-reduced-motion ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .prompt-spinner,
+  .arc-beam-wrap::before,
+  .arc-beam-wrap.is-loading::before,
+  .arc-skeleton-row::after,
+  .arc-focus-drift-a,
+  .arc-focus-drift-b,
+  .arc-status-ring {
+    animation: none !important;
+  }
+
+  .arc-energy-range::-webkit-slider-thumb,
+  .arc-energy-range::-moz-range-thumb,
+  .arc-bento-card {
+    transition: none !important;
+  }
 }
