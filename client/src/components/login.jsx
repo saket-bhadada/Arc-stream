@@ -1,7 +1,7 @@
 // client/src/pages/LoginPage.jsx
 
 
-const NODE_BASE = import.meta.env.VITE_NODE_BASE || 'http://localhost:3000';
+import { NODE_BASE } from '../services/arcApi';
 
 const LoginPage = () => (
   <div style={s.page}>

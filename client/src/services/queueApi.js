@@ -1,4 +1,4 @@
-const NODE_BASE = import.meta.env.VITE_NODE_BASE ?? 'http://127.0.0.1:3000';
+import { NODE_BASE } from './arcApi';
 
 export class QueueApiError extends Error {
   constructor(message, code = 'UNKNOWN_ERROR', status = 500, details = null) {

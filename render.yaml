@@ -17,6 +17,20 @@ services:
         value: llama-3.3-70b-versatile
       - key: GROQ_API_URL
         value: https://api.groq.com/openai/v1/chat/completions
+      - key: LLM_PROVIDER
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_TIMEOUT_S
+        sync: false
+      - key: LLM_TOP_N
+        sync: false
+      - key: LLM_POOL_CSV_PATH
+        sync: false
+      - key: OLLAMA_BASE_URL
+        sync: false
+      - key: KEEP_ALIVE_INTERVAL_MINUTES
+        value: "12"
 
   # ─── 2. Node.js Express Gateway & Spotify OAuth Server ────────────────────
   - type: web
@@ -27,6 +41,7 @@ services:
     startCommand: node server.js
     plan: starter
     region: oregon
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
@@ -46,4 +61,4 @@ services:
       - key: FRONTEND_URL
         sync: false
       - key: KEEP_ALIVE_INTERVAL_HOURS
-        value: "48"
+        value: "0.2"

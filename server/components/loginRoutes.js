@@ -32,6 +32,20 @@ router.get('/login',(req,res)=>{
     res.redirect(url.toString());
 });
 
+const getPrimaryFrontendUrl = () => {
+    const raw = process.env.FRONTEND_URL || 'http://localhost:5173';
+    for (const candidate of raw.split(',')) {
+        const trimmed = candidate.trim();
+        if (!trimmed) continue;
+        try {
+            return new URL(trimmed).toString();
+        } catch {
+            // Try next entry
+        }
+    }
+    return 'http://localhost:5173';
+};
+
 router.get('/callback',async(req,res)=>{
     const {error,code} = req.query;
     if(error){
@@ -43,7 +57,7 @@ router.get('/callback',async(req,res)=>{
         const data = await spotifyApi.authorizationCodeGrant(code);
         const {access_token,refresh_token,expires_in} = data.body;
         res.cookie(REFRESH_COOKIE_NAME,refresh_token,cookieOption());
-        const redirect = new URL(process.env.FRONTEND_URL);
+        const redirect = new URL(getPrimaryFrontendUrl());
         redirect.searchParams.set('access_token',access_token);
         redirect.searchParams.set('expires_in',expires_in);
         res.redirect(redirect.toString());

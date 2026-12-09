@@ -1,0 +1,46 @@
+name: Keep Render Services Alive
+
+on:
+  schedule:
+    # Ping every 10 minutes so Render free-tier web services do not spin down after 15 minutes of inactivity.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keep-alive-ping
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Arc-Stream Server & ML Health Endpoints
+        env:
+          SERVER_HEALTH_URL: ${{ vars.SERVER_HEALTH_URL || secrets.SERVER_HEALTH_URL }}
+          ML_HEALTH_URL: ${{ vars.ML_HEALTH_URL || secrets.ML_HEALTH_URL }}
+        run: |
+          set -u
+          ping_url() {
+            local label="$1"
+            local url="$2"
+            if [ -z "$url" ]; then
+              echo "[$label] URL not configured (set repository variable ${label}_HEALTH_URL); skipping."
+              return 0
+            fi
+            echo "[$label] Pinging $url ..."
+            local code
+            code=$(curl -sS -o /tmp/health_resp.txt -w "%{http_code}" \
+              --connect-timeout 15 \
+              --max-time 60 \
+              --retry 2 \
+              --retry-delay 5 \
+              -H "X-Keep-Alive: 1" \
+              "$url" || echo "000")
+            echo "[$label] HTTP $code: $(head -c 300 /tmp/health_resp.txt 2>/dev/null || true)"
+            if [ "$code" -lt 200 ] || [ "$code" -ge 400 ]; then
+              echo "::warning::[$label] Unexpected status $code from $url"
+            fi
+          }
+
+          ping_url "SERVER" "$SERVER_HEALTH_URL"
+          ping_url "ML" "$ML_HEALTH_URL"
